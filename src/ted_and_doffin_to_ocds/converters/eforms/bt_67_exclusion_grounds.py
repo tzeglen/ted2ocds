@@ -20,6 +20,7 @@ EXCLUSION_GROUND_MAPPING = {
     "insolvency": "Insolvency",
     "labour-law": "Breaching of obligations in the fields of labour law",
     "liq-admin": "Assets being administered by liquidator",
+    "misinterpr": "Guilty of misrepresentation, withheld information, unable to provide required documents and obtained confidential information of this procedure",
     "misrepresent": "Guilty of misrepresentation, withheld information, unable to provide required documents and obtained confidential information of this procedure",
     "nati-ground": "Purely national exclusion grounds",
     "partic-confl": "Conflict of interest due to its participation in the procurement procedure",
@@ -31,6 +32,38 @@ EXCLUSION_GROUND_MAPPING = {
     "susp-act": "Business activities are suspended",
     "tax-pay": "Payment of taxes",
     "terr-offence": "Terrorist offences or offences linked to terrorist activities",
+    # Current eForms codelist "exclusion-ground" (eForms SDK codelists/exclusion-ground.gc, column Name)
+    "exg-crim": "Grounds relating to criminal convictions",
+    "exg-crim-corrpt": "Corruption",
+    "exg-crim-fraud": "Fraud",
+    "exg-crim-laund": "Money laundering or terrorist financing",
+    "exg-crim-part": "Participation in a criminal organisation",
+    "exg-crim-terror": "Terrorist offences or offences linked to terrorist activities",
+    "exg-crim-traffick": "Child labour and including other forms of trafficking in human beings",
+    "exg-mis": "Grounds relating to insolvency, conflicts of interests or professional misconduct",
+    "exg-mis-bre-env-law": "Breaching of obligations in the fields of environmental law",
+    "exg-mis-bre-lab-law": "Breaching of obligations in the fields of labour law",
+    "exg-mis-bre-soc-law": "Breaching of obligations in the fields of social law",
+    "exg-mis-distortion": "Agreements with other economic operators aimed at distorting competition",
+    "exg-mis-misconduct": "Grave professional misconduct",
+    "exg-mis-misrepresent": "Misrepresentation, withheld information, unable to provide required documents or obtained confidential information of this procedure",
+    "exg-mis-off-cond": "Offence concerning its professional conduct in the domain of defence procurement",
+    "exg-mis-partic-confl": "Conflict of interest due to its participation in the procurement procedure",
+    "exg-mis-prep-confl": "Direct or indirect involvement in the preparation of this procurement procedure",
+    "exg-mis-sanction": "Early termination, damages, or other comparable sanctions",
+    "exg-mis-unrel-sec": "Lack of reliability to exclude risks to the security of the country",
+    "exg-natl": "Purely national exclusion grounds",
+    "exg-natl-bre-nat-law": "Breaching of obligations set under purely national exclusion grounds",
+    "exg-pmt": "Grounds relating to the payment of taxes or social security contributions",
+    "exg-pmt-bre-ssc": "Breaching obligation relating to payment of social security contributions",
+    "exg-pmt-bre-tax": "Breaching obligation relating to payment of taxes",
+    "exg-sitn": "Grounds relating to the situation of the economic operator",
+    "exg-sitn-as-susp": "Business activities are suspended",
+    "exg-sitn-bankr": "Bankruptcy",
+    "exg-sitn-cred-arran": "Arrangement with creditors",
+    "exg-sitn-insolvency": "Insolvency",
+    "exg-sitn-liq-admin": "Assets being administered by liquidator",
+    "exg-sitn-other": "Analogous situation like bankruptcy, insolvency or arrangement with creditors under national law",
 }
 
 
@@ -96,13 +129,17 @@ def parse_exclusion_grounds(xml_content: str | bytes) -> dict | None:
         description = ground.xpath("cbc:Description/text()", namespaces=namespaces)
 
         if type_code:
-            criterion = {
-                "type": type_code[0],
-                "description": EXCLUSION_GROUND_MAPPING.get(type_code[0], ""),
-            }
-
-            if description:
-                criterion["description"] += f": {description[0]}"
+            label = EXCLUSION_GROUND_MAPPING.get(type_code[0].strip(), "")
+            text = description[0].strip() if description else ""
+            # OCDS for eForms: codelist label + ": " + BT-67(b). Without a known label the
+            # description alone is used (no leading ": ").
+            if label and text:
+                full_description = f"{label}: {text}"
+            else:
+                full_description = label or text
+            criterion = {"type": type_code[0]}
+            if full_description:
+                criterion["description"] = full_description
 
             result["tender"]["exclusionGrounds"]["criteria"].append(criterion)
 

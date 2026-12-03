@@ -117,3 +117,40 @@ def test_bt_140_141a_notice_integration(
 
 if __name__ == "__main__":
     pytest.main(["-v", "-s"])
+
+
+def test_bt_140_reason_without_changed_section() -> None:
+    from src.ted_and_doffin_to_ocds.converters.eforms.bt_140_notice import (
+        parse_change_reason_code,
+    )
+
+    xml_content = """<ContractNotice xmlns="urn:oasis:names:specification:ubl:schema:xsd:ContractNotice-2"
+        xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2"
+        xmlns:ext="urn:oasis:names:specification:ubl:schema:xsd:CommonExtensionComponents-2"
+        xmlns:efext="http://data.europa.eu/p27/eforms-ubl-extensions/1"
+        xmlns:efac="http://data.europa.eu/p27/eforms-ubl-extension-aggregate-components/1">
+        <ext:UBLExtensions><ext:UBLExtension><ext:ExtensionContent><efext:EformsExtension>
+            <efac:Changes>
+                <efac:ChangeReason>
+                    <cbc:ReasonCode listName="change-corrig-justification">update-add</cbc:ReasonCode>
+                    <efbc:ReasonDescription xmlns:efbc="http://data.europa.eu/p27/eforms-ubl-extension-basic-components/1" languageID="POL">Zmiana terminu</efbc:ReasonDescription>
+                </efac:ChangeReason>
+            </efac:Changes>
+        </efext:EformsExtension></ext:ExtensionContent></ext:UBLExtension></ext:UBLExtensions>
+    </ContractNotice>"""
+
+    result = parse_change_reason_code(xml_content)
+
+    assert result["tender"]["amendments"] == [
+        {
+            "id": "1",
+            "rationaleClassifications": [
+                {
+                    "scheme": "eu-change-corrig-justification",
+                    "id": "update-add",
+                    "description": "Information updated",
+                }
+            ],
+        }
+    ]
+    assert result["awards"] == []

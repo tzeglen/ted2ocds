@@ -35,9 +35,9 @@ def test_bt_18_lot_integration(tmp_path, temp_output_dir) -> None:
         <cac:ProcurementProjectLot>
             <cbc:ID schemeName="Lot">LOT-0001</cbc:ID>
             <cac:TenderingTerms>
-                <cac:TenderRecipientparty>
+                <cac:TenderRecipientParty>
                     <cbc:EndpointID>https://www.acme.com/tender-submission/</cbc:EndpointID>
-                </cac:TenderRecipientparty>
+                </cac:TenderRecipientParty>
             </cac:TenderingTerms>
         </cac:ProcurementProjectLot>
     </ContractAwardNotice>

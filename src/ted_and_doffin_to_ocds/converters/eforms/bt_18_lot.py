@@ -41,7 +41,7 @@ def parse_submission_url(xml_content: str | bytes) -> dict[str, Any] | None:
     for lot in lots:
         lot_id = lot.xpath("cbc:ID/text()", namespaces=namespaces)[0]
         submission_url = lot.xpath(
-            "cac:TenderingTerms/cac:TenderRecipientparty/cbc:EndpointID/text()",
+            "cac:TenderingTerms/cac:TenderRecipientParty/cbc:EndpointID/text()",
             namespaces=namespaces,
         )
 

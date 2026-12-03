@@ -5,6 +5,10 @@ from typing import Any
 
 from lxml import etree
 
+from ted_and_doffin_to_ocds.converters.eforms.bt_809_lot import (
+    SELECTION_CRITERION_TYPE_MAP,
+)
+
 logger = logging.getLogger(__name__)
 
 
@@ -42,9 +46,10 @@ def parse_selection_criteria(
     )
     logger.debug("Found %d lots", len(lots))
 
-    # Get root level selection criteria first
+    # Notice-level selection criteria only (lot-level ones are handled per lot below;
+    # a "//" query here would also match every lot's criteria and copy them to all lots).
     root_selection_criteria = root.xpath(
-        "//ext:UBLExtensions/ext:UBLExtension/ext:ExtensionContent/efext:EformsExtension/efac:SelectionCriteria",
+        "/*/ext:UBLExtensions/ext:UBLExtension/ext:ExtensionContent/efext:EformsExtension/efac:SelectionCriteria",
         namespaces=namespaces,
     )
     logger.debug("Found %d root selection criteria", len(root_selection_criteria))
@@ -86,9 +91,10 @@ def parse_selection_criteria(
                 lot_data["selectionCriteria"]["criteria"].append(criterion_data)
                 logger.debug("Added root criterion: %s", criterion_data)
 
-        # Process lot level criteria (BT-750)
+        # Process lot level criteria (BT-750), one SelectionCriterion per efac:SelectionCriteria,
+        # with its type (BT-809) so description and type stay in the same object.
         lot_selection_criteria = lot.xpath(
-            ".//cac:TenderingTerms/ext:UBLExtensions/ext:UBLExtension/ext:ExtensionContent/efext:EformsExtension/efac:SelectionCriteria",
+            "cac:TenderingTerms/ext:UBLExtensions/ext:UBLExtension/ext:ExtensionContent/efext:EformsExtension/efac:SelectionCriteria",
             namespaces=namespaces,
         )
         logger.debug("Found %d lot selection criteria", len(lot_selection_criteria))
@@ -109,11 +115,20 @@ def parse_selection_criteria(
             if description_element:
                 description = description_element[0].text
                 language_id = description_element[0].get("languageID")
-                criterion_data = (
-                    {"description": description, "languageID": language_id}
-                    if language_id
-                    else {"description": description}
+                criterion_data = {}
+                code = criterion.xpath(
+                    "cbc:TendererRequirementTypeCode[@listName='selection-criterion']/text()",
+                    namespaces=namespaces,
                 )
+                criterion_type = (
+                    SELECTION_CRITERION_TYPE_MAP.get(code[0].strip()) if code else None
+                )
+                if criterion_type:
+                    criterion_data["type"] = criterion_type
+                    criterion_data["subType"] = code[0].strip()
+                criterion_data["description"] = description
+                if language_id:
+                    criterion_data["languageID"] = language_id
                 lot_data["selectionCriteria"]["criteria"].append(criterion_data)
                 logger.debug("Added lot criterion: %s", criterion_data)
 
@@ -156,13 +171,16 @@ def merge_selection_criteria(
                 {},
             ).setdefault("criteria", [])
             for new_criterion in new_lot["selectionCriteria"]["criteria"]:
-                existing_criterion = next(
-                    (
-                        c
-                        for c in existing_criteria
-                        if c.get("title") == new_criterion.get("title")
-                    ),
-                    None,
+                # Match only on a real title; criteria without a title are distinct
+                # (matching None == None used to collapse them into one).
+                title = new_criterion.get("title")
+                existing_criterion = (
+                    next(
+                        (c for c in existing_criteria if c.get("title") == title),
+                        None,
+                    )
+                    if title
+                    else None
                 )
                 if existing_criterion:
                     existing_criterion.update(new_criterion)
