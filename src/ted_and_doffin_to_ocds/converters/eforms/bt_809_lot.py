@@ -127,9 +127,20 @@ def merge_selection_criteria_809(
         if existing_lot:
             if "selectionCriteria" not in existing_lot:
                 existing_lot["selectionCriteria"] = {"criteria": []}
-            existing_lot["selectionCriteria"]["criteria"].extend(
-                new_lot["selectionCriteria"]["criteria"]
-            )
+            criteria = existing_lot["selectionCriteria"].setdefault("criteria", [])
+            # BT-750 already puts type/subType on the criterion with the description;
+            # add only the criteria whose subType is not there yet (counted per subType).
+            present: dict[str, int] = {}
+            for criterion in criteria:
+                sub_type = criterion.get("subType")
+                if sub_type:
+                    present[sub_type] = present.get(sub_type, 0) + 1
+            for new_criterion in new_lot["selectionCriteria"]["criteria"]:
+                sub_type = new_criterion.get("subType")
+                if sub_type and present.get(sub_type, 0) > 0:
+                    present[sub_type] -= 1
+                    continue
+                criteria.append(new_criterion)
         else:
             existing_lots.append(new_lot)
 

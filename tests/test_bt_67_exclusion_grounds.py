@@ -100,8 +100,33 @@ def test_parse_exclusion_grounds_with_unknown_type() -> None:
     assert len(result["tender"]["exclusionGrounds"]["criteria"]) == 1
     assert result["tender"]["exclusionGrounds"]["criteria"][0] == {
         "type": "unknown-type",
-        "description": ": Some description",
+        "description": "Some description",
     }
+
+
+def test_parse_exclusion_grounds_current_codelist() -> None:
+    xml_content = create_xml_with_exclusion_grounds(
+        [
+            {"type": "exg-crim-corrpt", "description": "art. 108 ust. 1 pkt 1 lit. b"},
+            {"type": "exg-pmt-bre-tax"},
+            {"type": "misinterpr", "description": "art. 109 ust. 1 pkt 8"},
+        ],
+    )
+
+    criteria = parse_exclusion_grounds(xml_content)["tender"]["exclusionGrounds"][
+        "criteria"
+    ]
+
+    assert criteria[0] == {
+        "type": "exg-crim-corrpt",
+        "description": "Corruption: art. 108 ust. 1 pkt 1 lit. b",
+    }
+    assert criteria[1] == {
+        "type": "exg-pmt-bre-tax",
+        "description": "Breaching obligation relating to payment of taxes",
+    }
+    assert criteria[2]["description"].startswith("Guilty of misrepresentation")
+    assert criteria[2]["description"].endswith(": art. 109 ust. 1 pkt 8")
 
 
 def test_parse_exclusion_grounds_empty() -> None:

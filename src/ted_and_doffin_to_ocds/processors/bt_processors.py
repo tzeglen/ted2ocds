@@ -286,6 +286,10 @@ from ted_and_doffin_to_ocds.converters.eforms.bt_75_lot import (
     merge_guarantee_required_description,
     parse_guarantee_required_description,
 )
+from ted_and_doffin_to_ocds.converters.eforms.bt_751_lot import (
+    merge_guarantee_required,
+    parse_guarantee_required,
+)
 from ted_and_doffin_to_ocds.converters.eforms.bt_76_lot import (
     merge_tenderer_legal_form,
     parse_tenderer_legal_form,
@@ -4637,6 +4641,11 @@ def process_bt_sections(release_json: dict[str, Any], xml_content: bytes) -> Non
             parse_guarantee_required_description,
             merge_guarantee_required_description,
             "Lot Guarantee Required Description (BT-75-Lot)",
+        ),
+        (
+            parse_guarantee_required,
+            merge_guarantee_required,
+            "Lot Guarantee Required (BT-751-Lot)",
         ),
         (
             parse_selection_criteria,

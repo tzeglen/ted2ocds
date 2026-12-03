@@ -61,6 +61,7 @@ def parse_change_reason_code(xml_content: str | bytes) -> dict | None:
             "description": REASON_CODE_MAPPING.get(reason_code, "Unknown"),
         }
 
+        has_section_change = False
         for change in changes_element.xpath("efac:Change", namespaces=namespaces):
             section_id = change.xpath(
                 "efbc:ChangedSectionIdentifier/text()", namespaces=namespaces
@@ -72,6 +73,7 @@ def parse_change_reason_code(xml_content: str | bytes) -> dict | None:
             if not section_id:
                 continue
 
+            has_section_change = True
             section_id = section_id[0]
             amendment = {
                 "id": str(amendment_id),
@@ -96,6 +98,15 @@ def parse_change_reason_code(xml_content: str | bytes) -> dict | None:
                     amendment["relatedLotGroups"] = [section_id]
                 result["tender"]["amendments"].append(amendment)
 
+            amendment_id += 1
+
+        if not has_section_change:
+            # The notice gives a reason (BT-140) but no changed section (BT-13716),
+            # e.g. a corrigendum of the whole notice: record one tender-level
+            # amendment so the reason and its description (BT-762) are not lost.
+            result["tender"]["amendments"].append(
+                {"id": str(amendment_id), "rationaleClassifications": [classification]}
+            )
             amendment_id += 1
 
     return result if result["tender"]["amendments"] or result["awards"] else None
