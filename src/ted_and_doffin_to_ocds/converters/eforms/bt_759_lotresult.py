@@ -14,11 +14,46 @@ NAMESPACES = {
 }
 
 
+TOTAL_TENDERS_CODE = "tenders"
+
+
+def _total_tenders_count(lot_result: etree._Element) -> list[str]:
+    """Return the BT-759 value that counts all tenders (BT-760 code "tenders").
+
+    A LotResult lists one ReceivedSubmissionsStatistics per BT-760 type
+    (t-sme, t-esubm, t-oth-eea, ...). Only the "tenders" type is the total
+    number of tenders, so the other types must never become "bids". A
+    statistic without any type code is kept for older notices. Without
+    either, the lot gets no "bids" statistic instead of a wrong one.
+    """
+    stats = lot_result.xpath(
+        "efac:ReceivedSubmissionsStatistics", namespaces=NAMESPACES
+    )
+    untyped: list[str] = []
+    for stat in stats:
+        codes = [
+            code.strip()
+            for code in stat.xpath(
+                "efbc:StatisticsCode/text()", namespaces=NAMESPACES
+            )
+        ]
+        value = stat.xpath("efbc:StatisticsNumeric/text()", namespaces=NAMESPACES)
+        if not value:
+            continue
+        if TOTAL_TENDERS_CODE in codes:
+            return value[:1]
+        if not codes and not untyped:
+            untyped = value[:1]
+    return untyped
+
+
 def parse_received_submissions_count(xml_content: str | bytes) -> dict | None:
     """Parse BT-759: Number of received submissions for lots.
 
-    Counts tenders or participation requests, with variants or multiple tenders
-    from same tenderer counted as one.
+    Only the statistic typed "tenders" (BT-760) is the number of tenders
+    received; other types (SME, electronic, foreign, requests to participate)
+    are handled by BT-760 under their own measures. Variants or multiple tenders
+    from the same tenderer are counted as one.
 
     Args:
         xml_content: XML content to parse, either as string or bytes
@@ -64,10 +99,7 @@ def parse_received_submissions_count(xml_content: str | bytes) -> dict | None:
             lot_id = lot_result.xpath(
                 "efac:TenderLot/cbc:ID[@schemeName='Lot' or (not(@schemeName) and not(../cbc:ID[@schemeName='Lot']))]/text()", namespaces=NAMESPACES
             )
-            count = lot_result.xpath(
-                "efac:ReceivedSubmissionsStatistics/efbc:StatisticsNumeric/text()",
-                namespaces=NAMESPACES,
-            )
+            count = _total_tenders_count(lot_result)
 
             if lot_id and count:
                 try:
